@@ -1,17 +1,53 @@
-This was another pain I faced with Terraform. I need to keep the secrets in a file called
+# Managing Secrets with Doppler
 
-terraform.tfvars
+- **Author:** [Moamen Elbarky](https://github.com/moamenelbarky)
+- **Related Code:** `quiznova-infra/` and `quiznova-api/terraform/`
+- **Related Notes:** [Infrastructure as Code (IaC) Journey](IaC.md)
 
-This file is ignored in Git, but it is hard to first put all the secrets in plain text file because it is a security risk, and second i moved lately to cloud development
+---
 
-I mean remote development in AWS or GCP because building open-source projects on my machine was a pain, and I can't really build the project; it makes my laptop burn
+## The Problem with Local `terraform.tfvars`
 
-So I need to share these secrets to the cloud, so I now must have them in two places, no sync, and violating principle of DRY i really repeating myself
+This was another pain I faced with Terraform: at the beginning, I had to keep
+all my secrets in a local file called `terraform.tfvars`.
 
-Doppler solves this by storing the secrets in the cloud per environment (dev, stage, prod) and injecting them at runtime in the current shell process
+Even though this file is ignored in Git, it caused two problems:
 
-by running instead of terraform plan
+1. Putting all the secrets in a plain-text file on disk is a security risk.
+2. I moved lately to **cloud / remote development** (in AWS or GCP) because
+   building open-source projects locally on my machine was a pain—I couldn't
+   really build heavy projects without making my laptop burn.
 
-doopler run -- terrform plan
+Because I was working across different machines and remote environments, I
+needed to copy those secrets everywhere. Having them in multiple places with no
+sync violated the **DRY** (Don't Repeat Yourself) principle—I was constantly
+repeating myself.
 
-And you have the secrets now; you don't need to put it in you machine
+---
+
+## How Doppler Solved It
+
+**Doppler** solves this by storing the secrets in the cloud per environment
+(`dev`, `stg`, `prd`) and injecting them at runtime into the current shell
+process or CI/CD pipeline.
+
+```mermaid
+flowchart LR
+    Doppler["Doppler Cloud\n(dev / stg / prd configs)"] -->|doppler run| Shell["Local / Remote Shell"]
+    Doppler -->|OIDC Action| GHA["GitHub Actions Runner"]
+    Shell --> TF["terraform plan / apply"]
+    GHA --> TF
+```
+
+Instead of running `terraform plan` with a local `.tfvars` file, I simply run:
+
+```bash
+doppler run -- terraform plan
+```
+
+And you have the secrets injected right when you need them—you don't need to
+store plain-text secret files on your machine anymore.
+
+---
+
+[Back to Wiki Home](Home.md)

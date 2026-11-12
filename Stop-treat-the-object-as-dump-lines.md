@@ -1,38 +1,86 @@
-My brain has created a pipeline of these steps
+# Stop Treating Objects as Dump Lines
 
-You will make
+- **Author:** [Moamen Elbarky](https://github.com/moamenelbarky)
+- **Related Code:** `src/QuizNova.Domain/`
+- **Related Notes:** [Learning Domain-Driven Design](DDD.md)
 
-endpoints
-XXXXXRequest
-XXXXXRequestMapper (this mapper is used to map the request to a command or query)
-XXXXXCommand
-XXXXXCommandValidator
-XXXXXCommandHanlder
-XXXXXDTO: this is the response that will be returned to the controller
+---
 
-If it is like Create Request
+## The Procedural CRUD Trap
 
-you will make a static factory method, and in it you will validate the input again
+My brain had created a pipeline of these steps whenever I built a feature:
 
-And finally, you will return the response or Result<Created>. I forget the system;m the meaning of the object. I treat them as dump lines
+1. Endpoints
+2. `XXXXXRequest`
+3. `XXXXXRequestMapper` (this mapper is used to map the request to a command or
+   query)
+4. `XXXXXCommand`
+5. `XXXXXCommandValidator`
+6. `XXXXXCommandHandler`
+7. `XXXXXDTO`: this is the response that will be returned to the controller
 
-But imagine
+If it is like a Create Request, you will make a static factory method, and in it
+you will validate the input again. And finally, you will return the response or
+`Result<Created>`.
 
-I have QuizAttempt. I have created this with the same process I mentioned before, so I really take the input, validate it, create the object via a static factory method, and return a DTO; no interaction between the objects, no methods inside the class other than the creating, and this is bad; the objects now have no behavior 
+I forgot the system and the meaning of the objects. **I treated them as dump
+lines.**
 
-I don't list why it is bad, but this is bad
+---
 
-because in real life this object doesn't created from the air it is created from interaction between two objects in the system
-Youu have student and you have quiz (some instructor creates it) so someone gives you the paper(Quiz) and you start interact wiht the quiz no just create the resutl or the attempt from the air
+## Why Objects Should Interact
 
-So, instead of creating it without making,g make the two objects interact in a method called
+But imagine: I have `QuizAttempt`. I created this with the same process I
+mentioned before, so I really take the input, validate it, create the object via
+a static factory method, and return a DTO; no interaction between the objects,
+no methods inside the class other than creating, and this is bad—the objects now
+have no behavior.
 
-Question.Solve(Studnet, Answer)
+I don't list every theoretical reason why it is bad, but this is bad because in
+real life this object isn't created from thin air. It is created from
+**interaction between two objects** in the system.
 
-The result from this is a solvedQuestion; it might or might not, but it isn't our discussion here; the point is the object created via interaction, not from thin air
+You have a `Student` and you have a `Quiz` (some instructor creates it), so
+someone gives you the paper (`Quiz`) and you start interacting with the quiz—not
+just creating the result or the attempt from the air.
 
-So instead of calling the command CreateQuestionAnswer, call it SolveQuestionsCommand; it is much better
+```mermaid
+sequenceDiagram
+    actor Student
+    participant Course
+    participant Quiz
+    participant Question
 
-insted of Enrollment.Create(student, course)
+    Student->>Course: course.Enroll(student)
+    Course-->>Student: Result<Enrollment>
 
-do this Course.Enroll(Student) and the result is the enrollment
+    Student->>Quiz: quiz.StartAttempt(studentId)
+    Quiz-->>Student: Result<QuizAttempt>
+
+    Student->>Question: question.Solve(answer, studentId, attemptId)
+    Question-->>Student: Result<QuestionAnswer>
+```
+
+So, instead of creating it without interaction, make the two objects interact in
+a method called:
+
+```csharp
+question.Solve(studentAnswer, studentId, attemptId);
+```
+
+The result from this is a solved `QuestionAnswer`; the point is the object is
+created via interaction, not from thin air.
+
+- Instead of calling the command `CreateQuestionAnswer`, call it
+  `SolveQuestionCommand`; it is much better.
+- Instead of `Enrollment.Create(student, course)`, do this:
+
+```csharp
+course.Enroll(student);
+```
+
+And the result is the enrollment.
+
+---
+
+[Back to Wiki Home](Home.md)
